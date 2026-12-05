@@ -1,0 +1,6 @@
+{
+  "name": "听溪镇 · Whisperbrook",
+  "description": "架空江南水乡的俯视像素经营与叙事网页游戏，基于 Phaser 3 与服务器端 Gemini 对话服务。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

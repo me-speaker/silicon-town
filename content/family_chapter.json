@@ -1,0 +1,89 @@
+{
+  "title": "灶边那一碗",
+  "opening_dates": ["腊月廿八", "腊月廿九", "除夕"],
+  "calendar_offset": 53,
+  "intro": "爸妈今年打算在祖宅多住几天，托你先把杂物间腾出一条路，好把旧圆桌搬出来。外婆过世后，饭铺的旧物都收进了这里。前几年过年总有人赶不回来，姨婆便一直留着，等大家一道认。",
+  "people": {
+    "mother": "妈妈",
+    "fisher": "周叔",
+    "player": "你"
+  },
+  "witnesses": {
+    "mother": {
+      "reactions": {
+        "mother_at_stove": {"clue":"note","text":"我认得你外婆的笔迹。那年她收了饭铺，叫我在灶边等我爸。我等到面都凉了，以为他那天根本没过河。后来我有时在渡口见他。他和我妈早就分开过日子，也一直没再进祖宅。"},
+        "mother_pencil_box": {"clue":"crossing","text":"原来他已经到了……那只木笔盒我记得。有人送到家里，我还以为他托对岸的人带来的。你外婆那天把面热了两次。至于他为什么走到渡口又转身，我也想听听他自己怎么说。"}
+      }
+    },
+    "fisher": {
+      "reactions": {
+        "fisher_old_landing": {"clue":"note","text":"纸背那张船票是旧渡口用的。那时走的是下游石阶。这几年整理旧账，我把那册船簿搁在码头边的箱里了。"},
+        "fisher_ledger_limits": {"clue":"crossing","text":"船簿里记的是到渡和托带的东西。我能告诉你那天船在哪儿靠岸。人到岸后为什么做了那个决定，得找他自己留下的话。"}
+      }
+    }
+  },
+  "sources": {
+    "bamboo_basket": {
+      "name": "挪开旧竹筐",
+      "zone": "storage",
+      "point": [
+        353,
+        291
+      ],
+      "kind": "clear",
+      "result_text": "竹筐已经挪开。现在可以搬圆桌了。"
+    },
+    "round_table": {
+      "name": "搬开旧圆桌",
+      "zone": "storage",
+      "point": [
+        508,
+        308
+      ],
+      "kind": "inspect",
+      "after": "bamboo_basket",
+      "clue": "note"
+    },
+    "ferry_ledger": {
+      "venue": "dock",
+      "name": "翻阅旧船簿",
+      "zone": "market",
+      "point": [
+        840,
+        358
+      ],
+      "kind": "inspect",
+      "actors": [
+        "player",
+        "fisher"
+      ],
+      "clue": "crossing",
+      "requires_knowledge": ["note"],
+      "borrowed": {
+        "start": 720,
+        "end": 900
+      }
+    }
+  },
+  "clues": {
+    "note": {
+      "title": "外婆的便签",
+      "show_label": "把外婆的便签给{person}看",
+      "source": "祖宅杂物间的圆桌脚下",
+      "text": "明早给你爸留一碗面，用那只蓝边碗。他要是没赶上早船，就搁回灶上。\n折角的背面是一张旧渡票。妈妈认得这年，她小学三年级。"
+    },
+    "crossing": {
+      "title": "那天的渡船记录",
+      "show_label": "给{person}看旧船簿记录",
+      "source": "柳下渡口旧船簿 · 同年腊月廿八",
+      "text": "早班自河东来。沈怀舟到柳下渡口，托带木笔盒一只，交街西沈家。本人携空篓乘返程。\n沈怀舟是外公的名字。"
+    }
+  },
+  "errand": {
+    "requires_knowledge": ["note"],
+    "host": "fisher",
+    "target": "ferry_ledger",
+    "request": "请周叔有空时帮我看看旧船簿，告诉我外公那天有没有过河。",
+    "not_before": 720
+  }
+}

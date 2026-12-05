@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#132230">
+  <title>听溪镇 · Whisperbrook</title>
+  <meta name="description" content="架空江南水乡的俯视像素经营与叙事网页游戏，基于 Phaser 3 与服务器端 Gemini 对话服务。">
+  <meta property="og:title" content="听溪镇 · Whisperbrook">
+  <meta property="og:description" content="架空江南水乡的俯视像素经营与叙事网页游戏，基于 Phaser 3 与服务器端 Gemini 对话服务。">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+  <main class="game-shell" aria-label="听溪镇">
+    <div class="world" id="world" tabindex="0" aria-label="游戏地图，方向键移动，E 互动，Tab 切换目标"></div>
+
+    <header class="hud">
+      <div class="wood-panel hud-plaque">
+        <div class="plaque-head">
+          <strong class="town-title">听溪镇</strong>
+          <span class="sep" aria-hidden="true">·</span>
+          <span id="zone-name" class="zone-label">祖宅正屋</span>
+        </div>
+        <div class="plaque-meta">
+          <span id="location" class="meta-line"></span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span class="coin-readout" aria-label="钱币">
+            <svg class="icon-coin" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.5" fill="#e6b655" stroke="#6c4b29" stroke-width="1.5"/>
+              <rect x="6" y="6" width="4" height="4" fill="#213242" stroke="#9e6d2b" stroke-width="0.8"/>
+            </svg>
+            <span id="coins"></span>
+          </span>
+        </div>
+      </div>
+
+      <nav class="wood-panel hud-nav" aria-label="游戏菜单">
+        <button type="button" class="wood-btn" data-open="book">托运簿<kbd>J</kbd></button>
+        <button type="button" class="wood-btn" data-open="pacts">契约</button>
+        <button type="button" class="wood-btn" data-open="family">家事</button>
+        <button type="button" class="wood-btn" data-open="settings">设置</button>
+        <button type="button" class="wood-btn icon-only" id="sound-toggle" aria-label="切换音效" title="切换音效"></button>
+      </nav>
+    </header>
+
+    <div class="prompt-strip" id="hint-bar" aria-live="polite">
+      <p id="hint">正在打开祖宅……</p>
+    </div>
+
+    <div id="toast" role="status" class="toast"></div>
+
+    <div id="seed-tray" class="seed-tray wood-panel" role="toolbar" aria-label="快捷种子与肥料栏" hidden></div>
+
+    <footer class="toolbar wood-panel">
+      <div class="vitals">
+        <div class="vitals-head">
+          <span class="vitals-label">体力</span>
+          <span id="energy" class="vitals-num">40/40</span>
+        </div>
+        <div class="stamina-track" aria-hidden="true">
+          <div id="energy-fill" class="stamina-fill" data-level="high"></div>
+        </div>
+        <meter id="energy-meter" class="sr-only" aria-label="体力" min="0" max="40" value="40"></meter>
+      </div>
+
+      <div id="tools" class="tools" role="toolbar" aria-label="农具快捷栏"></div>
+
+      <nav class="dock-actions" aria-label="日常行动">
+        <button type="button" class="wood-btn" data-open="build" id="build">营造</button>
+        <button type="button" class="wood-btn" data-open="places">去处</button>
+        <button type="button" class="wood-btn" data-open="daily">日程</button>
+        <button type="button" class="wood-btn" data-open="bag">行囊<kbd>B</kbd></button>
+      </nav>
+    </footer>
+  </main>
+
+  <dialog id="sheet" aria-labelledby="sheet-title">
+    <header class="sheet-header">
+      <h1 id="sheet-title"></h1>
+      <form method="dialog">
+        <button class="close-btn" aria-label="关闭窗口" value="close">关闭</button>
+      </form>
+    </header>
+    <div id="sheet-content"></div>
+  </dialog>
+
+  <script type="module" src="/web/main.ts"></script>
+</body>
+</html>
