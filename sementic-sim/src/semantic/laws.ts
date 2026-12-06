@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { bindSchedule, describeSchedule, scheduleSchema, type SpatialContext } from './schedule'
 import { TRACK_B_TARGETS } from '../content/m1-validation-level/level'
 import type { LawQuoteEchoView, LawTemplateView } from '../ui/contracts'
 
@@ -72,13 +73,35 @@ export const lawTemplateSchema = z.object({
   durationSec: z.number().positive().max(120).nullable(),
   requestedDurationSec: z.number().positive().nullable().optional(),
   effectOps: z.array(lawEffectOpSchema).min(1),
+  schedule: scheduleSchema.optional(),
+})
+
+// v2 saves can contain an already-running route with no reusable destination.
+export const compiledLawSchema = lawTemplateSchema.refine(t =>
+  t.effectOps.some(op => op.opId === 'agent_patch_schedule') === Boolean(t.schedule), {
+  message: '日程模板缺少有效的调度目的地，请重新起草。',
 })
 
 export type LawTemplate = z.infer<typeof lawTemplateSchema>
 
+export function compileScheduleTemplate(input: SpatialContext & {rawClause:string}, seconds:number): LawTemplate {
+  const schedule = bindSchedule(input.rawClause, input)
+  const durationSec = Math.min(GUARD_LAW_MAX_DURATION_SEC, Math.max(1, seconds))
+  const triggerKey = schedule.when.kind === 'IMMEDIATE' ? 'immediate' :
+    (schedule.when.voiceOnly ? 'call-' : 'sound-') + schedule.when.zoneId
+  return {
+    templateId: ['tpl-schedule', schedule.effect.destinationAnchorId, triggerKey, seconds].join('-'),
+    revision: 1, schemaVersion: 1, title: '巡守调度令', domain: 'SCHEDULE_OVERRIDE',
+    domainLabel: '日程与感知域', targetSelector: { allowedTags: ['guard','agent'], scope:'ENTITY' },
+    ...describeSchedule(schedule), dispelDesc:'到期或解除后恢复原有值守日程',
+    durationSec, requestedDurationSec:seconds, schedule,
+    effectOps:[{opId:'agent_patch_schedule',opVersion:PRIMITIVE_VERSIONS.agent_patch_schedule}],
+  }
+}
 export type LawInstanceStatus = 'ACTIVE' | 'EXPIRED' | 'DISPELLED'
 
 export interface LawInstance {
+  scheduleTriggered?: boolean
   instanceId: string
   templateId: string
   templateRevision: number
@@ -440,8 +463,8 @@ export function buildQuoteEcho(params: {
       castRequestId: params.castRequestId,
       templateTitle: params.template.title,
       targetName: displayTargetName,
-      triggerDesc: params.template.triggerDesc,
-      effectDesc: params.template.effectDesc.replaceAll(
+      triggerDesc: params.template.schedule ? describeSchedule(params.template.schedule).triggerDesc : params.template.triggerDesc,
+      effectDesc: (params.template.schedule ? describeSchedule(params.template.schedule).effectDesc : params.template.effectDesc).replaceAll(
         '{target}',
         params.targetName,
       ),

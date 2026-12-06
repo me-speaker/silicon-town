@@ -84,7 +84,7 @@ export interface SavePayloadV2 {
   activeLawInstances: LawInstance[]
   learnedSkills: CachedSkillEntry[]
   guardState: SavedGuardState
-  commands: Array<{ tick: number; key: 'up' | 'down' | 'left' | 'right' | 'use' }>
+  commands: Array<{ tick: number; key: 'up' | 'down' | 'left' | 'right' | 'use' | 'call' }>
 }
 
 export type SaveMigrationStep = (payload: Record<string, unknown>) => Record<string, unknown>

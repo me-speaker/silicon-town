@@ -61,6 +61,7 @@ export const GUARD_CONFIG = {
   homePost: [24, 11] as Point,
   homeFacing: [0, 1] as Point,
   escortPoint: [22, 13] as Point,
+  evacuationPoint: [27, 13] as Point, // Used only to leave a forbidden corridor.
   hearingRadius: 6,
   visionRange: 5,
   investigateTicks: 50, // 50 ticks * 100ms = 5.0 seconds

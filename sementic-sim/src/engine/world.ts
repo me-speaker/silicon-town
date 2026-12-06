@@ -59,6 +59,7 @@ import {
 } from '../semantic/primitives'
 import { OfflineBridgeError, type IPlatformBridge } from '../platform/bridge'
 import { playPresetSynth, type SynthPresetId } from './audio'
+import { anchors, anchorAt, type AnchorId } from '../content/m1-validation-level/anchors'
 import { submitDelivery } from './delivery'
 import type {
   ActiveLawView,
@@ -73,8 +74,8 @@ export interface Session {
   round: 1 | 2
   seed: number
 }
-export type Key = 'up' | 'down' | 'left' | 'right' | 'use'
-const offsets: Record<Exclude<Key, 'use'>, Point> = {
+export type Key = 'up' | 'down' | 'left' | 'right' | 'use' | 'call'
+const offsets: Record<Exclude<Key, 'use' | 'call'>, Point> = {
   up: [0, -1],
   down: [0, 1],
   left: [-1, 0],
@@ -221,6 +222,7 @@ export class World {
   private readonly ruleScopes = new Map<string, RuleScope>()
   readonly bridgeOccupants = new Set<string>()
   readonly bridgeBellListeners = new Set<string>()
+  private soundSchedules = new Map<string, (zone: AnchorId | null, voice: boolean, eventId: string) => void>()
   readonly primitiveHost = new L1PrimitiveFixtureHost()
   private quoteSeq = 0
   private instanceSeq = 0
@@ -583,6 +585,7 @@ export class World {
   private mountLawInstance(
     instance: LawInstance,
     template: Readonly<LawTemplate>,
+    restoring = false,
   ) {
     // Ensure idempotent mounting: dispose stale scope with same instanceId if any
     const existingScope = this.ruleScopes.get(instance.instanceId)
@@ -610,22 +613,25 @@ export class World {
           this.bridgeBellListeners.delete(instance.instanceId)
         })
       } else if (op.opId === 'agent_patch_schedule') {
-        this.modifiers.entries.push({
-          sourceRuleId: instance.instanceId,
-          target: 'guard',
-          expiresAt: instance.expiresAtTick ?? Number.MAX_SAFE_INTEGER,
-          cause: instance.instanceId,
-          kind: 'scheduleOverride',
-          value: true,
-        })
-        this.patchGuardSchedule(
-          [27, 13],
-          instance.expiresAtTick ?? Number.MAX_SAFE_INTEGER,
-          instance.instanceId,
-        )
-        scope.addCleanup(() => {
-          this.resumeGuardHomePatrolIfUnconstrained()
-        })
+        const schedule = template.schedule
+        const activate = (cause: string, resume = false) => {
+          instance.scheduleTriggered = true
+          this.soundSchedules.delete(instance.instanceId)
+          const expiresAt = instance.expiresAtTick ?? Number.MAX_SAFE_INTEGER
+          this.modifiers.entries.push({sourceRuleId:instance.instanceId, target:'guard', expiresAt,
+            cause, kind:'scheduleOverride', value:true})
+          if (!resume && schedule) this.patchGuardSchedule(anchors[schedule.effect.destinationAnchorId].point, expiresAt, cause)
+          scope.addCleanup(() => this.resumeGuardHomePatrolIfUnconstrained())
+        }
+        const trigger = schedule?.when
+        if (!trigger || trigger.kind === 'IMMEDIATE' || instance.scheduleTriggered) {
+          activate(instance.instanceId, restoring)
+        } else {
+          this.soundSchedules.set(instance.instanceId, (zone, voice, eventId) => {
+            if (zone === trigger.zoneId && (!trigger.voiceOnly || voice)) activate(eventId)
+          })
+          scope.addCleanup(() => { this.soundSchedules.delete(instance.instanceId) })
+        }
       } else if (op.opId === 'agent_perception_mul') {
         this.modifiers.entries.push({
           sourceRuleId: instance.instanceId,
@@ -664,7 +670,7 @@ export class World {
         })
         if (isRestrictedCorridor(this.guardState.pos)) {
           this.patchGuardSchedule(
-            [27, 13],
+            GUARD_CONFIG.evacuationPoint,
             instance.expiresAtTick ?? Number.MAX_SAFE_INTEGER,
             instance.instanceId,
           )
@@ -682,6 +688,9 @@ export class World {
     rawClause: string,
     reusedTemplate: boolean,
   ): LawQuoteResult {
+    if (!template.schedule && template.effectOps.some(op => op.opId === 'agent_patch_schedule')) {
+      return {ok:false, reason:'旧日程模板没有保存目的地，请重新起草。'}
+    }
     const resolution = reusedTemplate
       ? {
           effectiveTargetId: targetId,
@@ -732,7 +741,7 @@ export class World {
     bridge: IPlatformBridge,
     rawClause: string,
     targetId: string,
-    options?: { isStale?: () => boolean },
+    options?: { isStale?: () => boolean; triggerZoneId?: AnchorId | null },
   ): Promise<LawQuoteResult> {
     const startMs = Date.now()
     const targetInfo = getTrackBTargetInfo(targetId)
@@ -742,6 +751,8 @@ export class World {
 
     try {
       const compiled = await bridge.compileTrackB({
+        playerCurrentAnchorId: anchorAt(this.position),
+        triggerZoneId: options?.triggerZoneId ?? (targetId === 'bridge' ? 'short_bridge' : null),
         rawClause,
         targetId,
         targetName: targetInfo.name,
@@ -1118,8 +1129,15 @@ export class World {
       })
     }
 
+    if (meta.source !== 'SYSTEM') {
+      for (const onSound of this.soundSchedules.values()) {
+        onSound(anchorAt(pos), meta.targetId === 'player' && synthPreset === 'player_call', eventId)
+      }
+    }
     return eventId
   }
+
+  get canCallGuard() { return this.soundSchedules.size > 0 }
 
   private stepGuardAI() {
     const g = this.guardState
@@ -1728,7 +1746,13 @@ export class World {
   }
   dispatch(key: Key) {
     if (this.clock.paused) return
+    if (key === 'call' && !this.canCallGuard) return
     this.commands.push({ tick: this.clock.tick, key })
+    if (key === 'call') {
+      this.emitStimulus(this.position, 'SOUND', 6, {targetId:'player', source:'NATIVE', synthPreset:'player_call'})
+      this.message = '你发出了一声呼喊。'
+      return
+    }
     if (key === 'use') {
       this.use()
       return
@@ -2101,7 +2125,7 @@ export class World {
       const copy: LawInstance = { ...inst }
       world.lawInstances.push(copy)
       world.committedCastReceipts.set(copy.castRequestId, copy)
-      world.mountLawInstance(copy, tpl)
+      world.mountLawInstance(copy, tpl, true)
     }
 
     world.instanceSeq = world.lawInstances.length
