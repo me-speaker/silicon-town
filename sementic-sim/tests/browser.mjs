@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
-const url = process.env.GAME_URL ?? 'http://127.0.0.1:5173'
+const url = process.env.GAME_URL ?? 'http://127.0.0.1:3000'
 const browser = await chromium.launch(
   process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {},
 )
@@ -9,7 +9,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 840 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto(url + '/?seed=42')
+  await page.goto(url + '/?seed=42&group=control')
   await page.getByText('E　河埠船工', { exact: true }).waitFor()
   await page.locator('canvas').waitFor()
   await page.screenshot({ path: await pathFor('opening.png') })
@@ -73,7 +73,7 @@ try {
   await page.getByRole('button', { name: '导出事件 JSON' }).click()
   const file = await pathFor('E01-world.json')
   await (await download).saveAs(file)
-  const { events, replay } = JSON.parse(await readFile(file, 'utf8'))
+  const { worldEvents: events, replaySnapshot: replay } = JSON.parse(await readFile(file, 'utf8'))
   const reproduced = await page.evaluate(async (snapshot) => {
     const { World } = await import('/src/engine/world.ts')
     return World.restore(snapshot).events
@@ -124,7 +124,7 @@ try {
       await nextPaint()
       clock.advance(10)
       const inputPaused =
-        clock.tick === 0 && !!document.querySelector('dialog[open] input')
+        clock.tick === 0 && !!document.querySelector('dialog[open] :is(input, textarea)')
       host.law({
         visible: true,
         quoteEcho: { templateTitle: '通行', canAfford: true, costSeals: 2 },

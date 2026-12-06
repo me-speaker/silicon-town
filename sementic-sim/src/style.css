@@ -1,74 +1,145 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif-depot: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --font-sans-depot: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono-depot: "JetBrains Mono", "SFMono-Regular", ui-monospace, monospace;
+}
+
+:root {
+  --paper-surface: rgba(247, 243, 232, 0.90);
+  --paper-solid: #F7F3E8;
+  --paper-muted: #EFE9DA;
+  --ink-primary: #2C241E;
+  --ink-secondary: #3B4A44;
+  --wood-border: #8C765A;
+  --cinnabar: #B33A2B;
+  --celadon: #2E6F5E;
+  --ochre: #A4661F;
+}
+
 * {
   box-sizing: border-box;
 }
+
+html,
 body {
   margin: 0;
-  color: #23372f;
-  background: #f5f2e9;
-  font:
-    15px/1.45 'Microsoft YaHei',
-    sans-serif;
-}
-main {
-  max-width: min(1024px, calc((100vh - 240px) * 1.938));
-  min-width: min(100%, 600px);
-  margin: auto;
-  padding: 12px;
-}
-header,
-.order,
-.wire,
-.actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-header {
-  border-bottom: 2px solid #42584a;
-}
-h1 {
-  font:
-    bold 27px/1.2 SimSun,
-    serif;
-  letter-spacing: 3px;
-  margin: 6px 0;
-}
-.order,
-.wire,
-.actions {
-  padding: 4px 0;
-}
-.order span,
-.actions {
-  font-size: 13px;
-}
-.actions {
-  justify-content: flex-start;
-}
-button {
-  font: inherit;
-  color: inherit;
-  background: #fcfbf6;
-  border: 1px solid #9aab9b;
-  border-radius: 3px;
-  padding: 3px 10px;
-  cursor: pointer;
-}
-#map {
+  padding: 0;
   width: 100%;
-  aspect-ratio: 992/512;
-  margin: 5px 0;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink-primary);
+  background: #283F3B;
+  font-family: var(--font-sans-depot);
+  -webkit-font-smoothing: antialiased;
 }
-canvas {
+
+.font-serif-depot {
+  font-family: var(--font-serif-depot);
+}
+
+.font-mono-depot {
+  font-family: var(--font-mono-depot);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rice-paper translucent card with fine double wooden borderlines */
+.depot-card {
+  background: rgba(247, 243, 232, 0.90);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(140, 118, 90, 0.82);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 253, 247, 0.65),
+    inset 0 0 0 3px rgba(140, 118, 90, 0.16),
+    0 8px 24px rgba(24, 34, 30, 0.18);
+}
+
+.depot-plaque {
+  background: rgba(247, 243, 232, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid #725D44;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 253, 247, 0.72),
+    inset 0 0 0 4px rgba(140, 118, 90, 0.24),
+    0 18px 48px rgba(20, 26, 23, 0.34);
+}
+
+/* Serene ink-wash breathing animation for AI compilation */
+@keyframes inkBreath {
+  0%, 100% {
+    opacity: 0.38;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes inkSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes depotEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-ink-breath {
+  animation: inkBreath 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-ink-sweep {
+  animation: inkSweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-depot-enter {
+  animation: depotEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ink-breath,
+  .animate-ink-sweep,
+  .animate-depot-enter {
+    animation: none;
+  }
+}
+
+/* Phaser live map container */
+#map canvas {
   display: block;
 }
+
+/* Native dialog host used by PanelHost (reset confirmation & stage 2/3 host) */
 dialog {
-  position: fixed;
-  top: 36%;
-  border: 1px solid #526354;
-  background: #faf8ee;
-  padding: 18px;
-  box-shadow: 0 8px 30px #213d3440;
+  margin: auto;
+  padding: 20px 24px;
+  border: 1.5px solid #725D44;
+  border-radius: 4px;
+  background: rgba(247, 243, 232, 0.96);
+  color: #2C241E;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 253, 247, 0.72),
+    inset 0 0 0 4px rgba(140, 118, 90, 0.22),
+    0 18px 44px rgba(20, 26, 23, 0.32);
+  max-width: min(92vw, 760px);
+}
+
+dialog::backdrop {
+  background: rgba(26, 35, 31, 0.38);
+  backdrop-filter: blur(2px);
 }

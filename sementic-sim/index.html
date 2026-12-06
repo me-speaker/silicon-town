@@ -4,17 +4,38 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>桥埠茶栈 · 河埠取货</title>
+    <meta
+      name="description"
+      content="2D 语义模拟游戏单屏俯视取货关卡，包含 Phaser 地图交互、举证核验、存读档与事件回放导出。"
+    />
+    <meta property="og:title" content="桥埠茶栈 · 河埠取货" />
+    <meta
+      property="og:description"
+      content="2D 语义模拟游戏单屏俯视取货关卡，包含 Phaser 地图交互、举证核验、存读档与事件回放导出。"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
-    <main>
-      <header>
-        <h1>桥埠茶栈</h1>
-        <span>河埠取货</span>
-      </header>
-      <div id="hud"></div>
-      <div id="map" aria-label="茶栈俯视地图"></div>
-      <section id="controls"></section>
-    </main>
+    <div id="app-root" class="relative w-screen h-screen overflow-hidden bg-[#283F3B]">
+      <div id="game-shell" class="relative w-full h-full flex items-center justify-center">
+        <div
+          id="map"
+          aria-label="茶栈俯视地图"
+          class="w-full h-full max-w-[1380px] max-h-[calc(100vh-20px)] flex items-center justify-center px-3 py-14"
+        ></div>
+        <div id="hud"></div>
+        <section id="controls"></section>
+      </div>
+      <div id="preview-root" class="hidden w-full h-full"></div>
+      <div id="dev-switcher"></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
