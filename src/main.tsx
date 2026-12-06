@@ -1,5 +1,6 @@
 import { createRoot, type Root } from 'react-dom/client'
 import { World, type Group, type WorldEvent } from './engine/world'
+import { anchorAt } from './content/m1-validation-level/anchors'
 import { mountMap, type RightClickTargetHit } from './engine/scene'
 import { PanelHost } from './engine/panel-host'
 import { lots, TRACK_B_TARGETS } from './content/m1-validation-level/level'
@@ -333,6 +334,7 @@ function mountLiveGame(
     renderLawModal()
 
     const res = await world.draftLaw(bridge, rawClause, targetId, {
+      triggerZoneId: anchorAt(world.objects.plaque),
       isStale: () =>
         mySeq !== lawRequestSeq ||
         !lawModal.visible ||
@@ -660,6 +662,7 @@ function mountLiveGame(
             {isExp
               ? 'WASD 移动 · E 交互 · 右键物件自由行动 · 点选栈规牌改写'
               : '方向键 / WASD 移动 · E 交互'}
+            {w.canCallGuard && ' · V 发出叫声'}
           </span>
           <span aria-hidden="true" className="w-px h-3.5 bg-[#8C765A]/30" />
           <strong className="font-serif-depot font-bold text-[#2C241E] whitespace-nowrap">

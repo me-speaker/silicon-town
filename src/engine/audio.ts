@@ -3,6 +3,7 @@ export type SynthPresetId =
   | 'bronze_bell'
   | 'bridge_bell'
   | 'guard_alert'
+  | 'player_call'
 
 let audioCtx: AudioContext | null = null
 const playCounts: Record<SynthPresetId, number> = {
@@ -10,6 +11,7 @@ const playCounts: Record<SynthPresetId, number> = {
   bronze_bell: 0,
   bridge_bell: 0,
   guard_alert: 0,
+  player_call: 0,
 }
 
 function getAudioContext(): AudioContext | null {
@@ -41,6 +43,7 @@ export function resetSynthPlayCounts() {
   playCounts.bronze_bell = 0
   playCounts.bridge_bell = 0
   playCounts.guard_alert = 0
+  playCounts.player_call = 0
 }
 
 // L1 Primitive #11: Procedural Web Audio synthesized SFX with limiter protection
@@ -54,6 +57,21 @@ export function playPresetSynth(presetId: SynthPresetId): void {
   limiter.threshold.setValueAtTime(-12, now)
   limiter.ratio.setValueAtTime(12, now)
   limiter.connect(ctx.destination)
+
+  if (presetId === 'player_call') {
+    const voice = ctx.createOscillator()
+    const gain = ctx.createGain()
+    voice.type = 'triangle'
+    voice.frequency.setValueAtTime(310, now)
+    voice.frequency.exponentialRampToValueAtTime(220, now + 0.3)
+    gain.gain.setValueAtTime(0.17, now)
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32)
+    voice.connect(gain)
+    gain.connect(limiter)
+    voice.start(now)
+    voice.stop(now + 0.32)
+    return
+  }
 
   if (presetId === 'ceramic_knock') {
     const body = ctx.createOscillator()

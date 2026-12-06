@@ -22,6 +22,7 @@ const bindings: Record<string, Key> = {
   ArrowRight: 'right',
   d: 'right',
   e: 'use',
+  v: 'call',
 }
 
 export interface RightClickTargetHit {
@@ -75,7 +76,7 @@ export function mountMap(
             changed()
             return
           }
-        } else {
+        } else if (key !== 'call') {
           this.held = key
           this.repeatTick = getWorld().clock.tick + 2
         }

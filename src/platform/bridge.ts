@@ -1,4 +1,5 @@
 import { evidenceIntent, type ActionIntent } from '../semantic/evidence'
+import { isGuardCall, type SpatialContext } from '../semantic/schedule'
 import {
   defaultDimensions,
   trackAIdentifyResponseSchema,
@@ -9,7 +10,8 @@ import type { AgentBeliefSnapshot } from '../semantic/cognition'
 import { buildPlaytestExport } from '../semantic/export'
 import {
   GUARD_LAW_MAX_DURATION_SEC,
-  lawTemplateSchema,
+  compiledLawSchema,
+  compileScheduleTemplate,
   parseClauseDurationSec,
   PRIMITIVE_VERSIONS,
   type LawTemplate,
@@ -38,7 +40,7 @@ export type TrackAIdentifyInput = {
 }
 export type TrackATransport = (request: TrackAIdentifyInput) => Promise<unknown>
 
-export type TrackBCompileInput = {
+export type TrackBCompileInput = SpatialContext & {
   rawClause: string
   targetId: string
   targetName: string
@@ -128,7 +130,7 @@ export class WebPlatformBridge implements IPlatformBridge {
       throw Error('未配置轨二法则编译通道')
     }
     const raw = await this.trackBTransport(request)
-    return lawTemplateSchema.parse(raw)
+    return compiledLawSchema.parse(raw)
   }
 
   async chatNpc(request: FastChatNpcInput): Promise<string> {
@@ -502,6 +504,7 @@ export class MockPlatformBridge extends WebPlatformBridge {
 
         // 3. Guard schedule override (SCHEDULE_OVERRIDE -> agent.patchSchedule, max 20s, 3 seals)
         if (
+          isGuardCall(input.targetId === 'guard' ? '守卫'+clause : clause) ||
           (/(?:巡守|守卫|看守|哨兵|值守)/.test(clause) &&
             /(?:离开|离岗|调离|调走|去|休息|歇息|喝茶|换班|走开|避开|凹间|河埠|别守|暂离)/.test(
               clause,
@@ -509,31 +512,7 @@ export class MockPlatformBridge extends WebPlatformBridge {
           (input.targetId === 'guard' &&
             /(?:离开|离岗|休息|歇息|喝茶|去|走开|换班)/.test(clause))
         ) {
-          const requested = parsedSec ?? 15
-          const capped = Math.min(GUARD_LAW_MAX_DURATION_SEC, Math.max(1, requested))
-          return {
-            templateId: `tpl-guard-schedule-${capped}s`,
-            revision: 1,
-            schemaVersion: 1,
-            title: '巡守暂歇令',
-            domain: 'SCHEDULE_OVERRIDE',
-            domainLabel: '日程与感知域',
-            targetSelector: {
-              allowedTags: ['guard', 'agent'],
-              scope: 'ENTITY',
-            },
-            triggerDesc: '对侧廊巡守立即生效，临时改写其值守日程',
-            effectDesc: '调离{target}暂往凹间歇息，暂离侧廊值守岗位',
-            dispelDesc: '到期或手动解除后，巡守自动折返侧廊原岗',
-            durationSec: capped,
-            requestedDurationSec: parsedSec,
-            effectOps: [
-              {
-                opId: 'agent_patch_schedule',
-                opVersion: PRIMITIVE_VERSIONS.agent_patch_schedule,
-              },
-            ],
-          }
+          return compileScheduleTemplate(input, parsedSec ?? 15)
         }
 
         // 4. Dock & corridor: silent footsteps (MOVEMENT_MOD)

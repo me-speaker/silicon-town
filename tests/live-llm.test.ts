@@ -42,6 +42,8 @@ describeLive('M1 阶段 4 真实云端 Gemini 模型冒烟测试（--live / LIVE
     (req) =>
       compileTrackBWithGemini({
         rawClause: req.rawClause,
+        playerCurrentAnchorId: req.playerCurrentAnchorId,
+        triggerZoneId: req.triggerZoneId,
         targetId: req.targetId,
         targetName: req.targetName,
         targetTags: [...req.targetTags],
@@ -196,7 +198,7 @@ describeLive('M1 阶段 4 真实云端 Gemini 模型冒烟测试（--live / LIVE
       })
       const draft = await world.draftLaw(
         liveBridge,
-        '让侧廊守卫离开岗位去休息1分钟',
+        '让侧廊守卫离开岗位去河埠休息1分钟',
         'A',
       )
       expect(draft.ok).toBe(true)

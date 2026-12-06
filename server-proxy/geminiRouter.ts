@@ -1,12 +1,15 @@
 import { Router, type Request, type Response } from 'express'
 import { GoogleGenAI, ThinkingLevel, Type, type Schema } from '@google/genai'
 import { z } from 'zod'
+import { anchors } from '../src/content/m1-validation-level/anchors'
+import { anchorSchema, isGuardCall } from '../src/semantic/schedule'
 import {
   defaultDimensions,
   trackAIdentifyResponseSchema,
   type TrackAIdentifyResponse,
 } from '../src/semantic/actions'
 import {
+  compileScheduleTemplate,
   GUARD_LAW_MAX_DURATION_SEC,
   lawTemplateSchema,
   parseClauseDurationSec,
@@ -76,6 +79,8 @@ const trackARequestSchema = z.object({
 })
 
 const trackBRequestSchema = z.object({
+  playerCurrentAnchorId: anchorSchema.nullish(),
+  triggerZoneId: anchorSchema.nullish(),
   rawClause: z.string().trim().min(1).max(240),
   targetId: z.string().trim().min(1).max(64),
   targetName: z.string().trim().min(1).max(64),
@@ -240,7 +245,7 @@ const TRACK_B_SYSTEM_PROMPT = `你是《桥埠茶栈》的轨二栈规牌法则�
    - effectOp="bridge_bell"（目标：短桥）：任意角色由桥外踏入短桥时铜铃响一次（默认 durationSec=null）。
    - effectOp="zone_forbid_guard"（目标：卸货坪与侧廊）：禁止巡守/守卫踏入侧廊或卸货坪区域（默认 20 秒）。
 3. domain="SCHEDULE_OVERRIDE"（目标：侧廊巡守）：
-   - effectOp="agent_patch_schedule"：改变巡守去向、临时离岗、去凹间或别处休息/喝茶（如实解析玩家所写秒数，例如“1分钟”写 60，引擎会按上限 20 秒自动截断并提示）。
+   - effectOp="agent_patch_schedule"：改变巡守目的地。“我发出叫声，吸引侧廊守卫过来查看”属于此类。过来、到这里、来我这边等指向条款明确的触发地点，否则采用 triggerZoneId，再采用 playerCurrentAnchorId。侧廊守卫中的侧廊描述角色。缺少目的地或指代不清时返回 UNEXPRESSIBLE，禁止默认选休息点。保留发声条件、目的地和请求时长。
 4. domain="PERCEPTION_RADIUS"（目标：侧廊巡守）：
    - effectOp="agent_perception_mul"：大幅缩减巡守的视野或听觉范围（如实解析玩家所写秒数，引擎会按上限 20 秒截断并提示）。
 5. domain="MOVEMENT_MOD"（目标：卸货坪与侧廊）：
@@ -385,6 +390,9 @@ export async function compileTrackBWithGemini(
   const routes = getModelRoutes()
   const prompt = JSON.stringify({
     rawClause: input.rawClause,
+    playerCurrentAnchorId: input.playerCurrentAnchorId ?? null,
+    triggerZoneId: input.triggerZoneId ?? null,
+    anchors: Object.entries(anchors).map(([id, {name, aliases}]) => ({id, name, aliases})),
     targetId: input.targetId,
     targetName: input.targetName,
     targetTags: input.targetTags,
@@ -468,9 +476,17 @@ export async function compileTrackBWithGemini(
       ? Math.round(parsed.durationSec)
       : parsedFromText
 
+  if (op === 'agent_patch_schedule' || isGuardCall(input.rawClause)) {
+    try {
+      return compileScheduleTemplate(input, rawRequested ?? 15)
+    } catch (err) {
+      throw Object.assign(new Error(err instanceof Error ? err.message : '无法确定巡守目的地'), {statusCode:422, code:'UNEXPRESSIBLE'})
+    }
+  }
+
   const isBridge = op === 'bridge_bell'
   const isGuardOp =
-    op === 'agent_patch_schedule' || op === 'agent_perception_mul'
+    op === 'agent_perception_mul'
   const isDockOp =
     op === 'zone_silent_steps' ||
     op === 'zone_speed_boost' ||
@@ -485,9 +501,7 @@ export async function compileTrackBWithGemini(
 
   const normalizedDomain: LawTemplate['domain'] = isBridge
     ? 'ZONE_ENTRY_RULE'
-    : op === 'agent_patch_schedule'
-      ? 'SCHEDULE_OVERRIDE'
-      : op === 'agent_perception_mul'
+    : op === 'agent_perception_mul'
         ? 'PERCEPTION_RADIUS'
         : op === 'zone_forbid_guard'
           ? 'ZONE_ENTRY_RULE'
@@ -511,22 +525,22 @@ export async function compileTrackBWithGemini(
         ? { allowedTags: ['dock', 'corridor', 'zone'], scope: 'ZONE' }
         : { allowedTags: ['door'], scope: 'ENTITY' }
 
-  const defaultTitles: Record<LawEffectOpId, string> = {
+  const defaultTitles: Record<typeof op, string> = {
     door_allow: '临时放行令',
     door_block: '封门禁行令',
     bridge_bell: '短桥迎客铃',
-    agent_patch_schedule: '巡守暂歇令',
+
     agent_perception_mul: '巡守蒙蔽令',
     zone_silent_steps: '卸货坪轻步令',
     zone_speed_boost: '卸货坪疾步令',
     zone_forbid_guard: '侧廊禁守令',
   }
 
-  const defaultEffects: Record<LawEffectOpId, string> = {
+  const defaultEffects: Record<typeof op, string> = {
     door_allow: '为{target}赋予临时通行许可，许可期内可由此门入库',
     door_block: '为{target}施加封门修饰器，期间禁止由此门入内',
     bridge_bell: '{target}铜铃清响一声',
-    agent_patch_schedule: '调离{target}暂往凹间歇息，暂离侧廊值守岗位',
+
     agent_perception_mul: '大幅缩减{target}的视野与听觉范围（最低保留 1 格）',
     zone_silent_steps: '你在{target}内脚步无声，降低巡守听觉察觉风险',
     zone_speed_boost: '你在{target}内移速提升至 1.5 倍',
