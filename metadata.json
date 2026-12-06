@@ -1,0 +1,6 @@
+{
+  "name": "桥埠茶栈 · 河埠取货",
+  "description": "2D 语义模拟游戏单屏俯视取货关卡，包含 Phaser 地图交互、举证核验、存读档与事件回放导出。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

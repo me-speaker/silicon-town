@@ -1,0 +1,103 @@
+{
+  "saveSchemaVersion": 2,
+  "contentVersion": "tea-depot.1",
+  "primitiveVersions": {
+    "door_allow": 1,
+    "door_block": 1,
+    "bridge_bell": 1,
+    "agent_patch_schedule": 1,
+    "agent_perception_mul": 1,
+    "zone_silent_steps": 1,
+    "zone_speed_boost": 1,
+    "zone_forbid_guard": 1
+  },
+  "session": {
+    "sessionId": "fixture-v2-half",
+    "group": "EXPERIMENTAL",
+    "round": 1,
+    "seed": 42
+  },
+  "attempt": 1,
+  "tick": 100,
+  "position": [
+    20,
+    13
+  ],
+  "facts": {
+    "receipt": null,
+    "tea": null,
+    "delivered": false,
+    "inspected": []
+  },
+  "extraInventory": [],
+  "doorBaseOpen": {
+    "A": false,
+    "B": false
+  },
+  "sealsRemaining": 2,
+  "sealsMax": 4,
+  "bridgeOccupants": [],
+  "templateSnapshots": [
+    {
+      "templateId": "tpl-zone-speed-boost",
+      "revision": 1,
+      "schemaVersion": 1,
+      "title": "卸货坪疾步令",
+      "domain": "MOVEMENT_MOD",
+      "domainLabel": "区域与移动域",
+      "targetSelector": {
+        "allowedTags": [
+          "dock",
+          "corridor",
+          "zone"
+        ],
+        "scope": "ZONE"
+      },
+      "triggerDesc": "当玩家行经卸货坪与侧廊区域时自动生效",
+      "effectDesc": "你在{target}内移速提升至 1.5 倍，便于快步穿行",
+      "dispelDesc": "到期自动失效，或随时在右上角法则栏手动解除",
+      "durationSec": 20,
+      "requestedDurationSec": 20,
+      "effectOps": [
+        {
+          "opId": "zone_speed_boost",
+          "opVersion": 1
+        }
+      ]
+    }
+  ],
+  "activeLawInstances": [
+    {
+      "instanceId": "law-fixture-v2-half-1-1-1",
+      "templateId": "tpl-zone-speed-boost",
+      "templateRevision": 1,
+      "boundTargetId": "dock_corridor",
+      "targetName": "卸货坪与侧廊",
+      "castRequestId": "cast-fixture-v2-half-1-1-1",
+      "paidCost": 2,
+      "activatedAtTick": 0,
+      "expiresAtTick": 200,
+      "status": "ACTIVE",
+      "title": "卸货坪疾步令",
+      "summary": "你在卸货坪与侧廊内移速提升至 1.5 倍，便于快步穿行"
+    }
+  ],
+  "learnedSkills": [],
+  "guardState": {
+    "mode": "PATROL",
+    "pos": [
+      24,
+      11
+    ],
+    "facing": [
+      0,
+      1
+    ],
+    "path": [],
+    "targetPos": null,
+    "stayUntilTick": 0,
+    "moveCooldown": 0,
+    "causeEventId": null
+  },
+  "commands": []
+}
